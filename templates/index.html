@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gesture Snake Game</title>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    body { background: #111; color: #eee; font-family: sans-serif; text-align: center; }
+    video, canvas { border: 2px solid #444; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h2>🖐️ Gesture-Controlled Snake Game</h2>
+  <video id="video" width="320" height="240" autoplay playsinline></video>
+  <canvas id="canvas" width="400" height="400"></canvas>
+
+  <script>
+    const socket = io();
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Receive rendered game frames
+    socket.on('game_frame', data => {
+      const img = new Image();
+      img.src = data.image;
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      };
+    });
+
+    // Capture webcam and send frames
+    async function startCamera() {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      video.srcObject = stream;
+      const captureCanvas = document.createElement('canvas');
+      const captureCtx = captureCanvas.getContext('2d');
+
+      captureCanvas.width = 320;
+      captureCanvas.height = 240;
+
+      setInterval(() => {
+        captureCtx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
+        const dataURL = captureCanvas.toDataURL('image/jpeg');
+        socket.emit('frame', { image: dataURL });
+      }, 300); // every 300ms
+    }
+
+    startCamera().catch(err => alert("Camera access failed: " + err));
+  </script>
+</body>
+</html>
